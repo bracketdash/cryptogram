@@ -1,0 +1,143 @@
+/* Cryptogram Solver: only what's particular to this app.
+   The frame, buttons, fields and status colors come from Playset (playset.css). */
+
+/* ---------- the puzzle as typed ---------- */
+
+.label {
+  color: var(--ps-text);
+  display: block;
+  font-size: var(--ps-text-sm);
+  font-weight: var(--ps-weight-medium);
+  margin-bottom: 6px;
+}
+
+.row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ps-space-2);
+  justify-content: center;
+  margin: var(--ps-space-3) 0;
+}
+
+/* ---------- the board ---------- */
+
+.board {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 16px;
+  margin: var(--ps-space-5) 0 var(--ps-space-2);
+  min-height: 46px;
+}
+
+.word {
+  display: flex;
+  gap: 3px;
+}
+
+.tile {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 22px;
+}
+
+.tile.punct {
+  color: var(--ps-text);
+  font-size: 18px;
+  justify-content: flex-start;
+  padding-top: 2px;
+  width: auto;
+}
+
+/* A letter on a line: you type the plain letter over each cipher letter. */
+input.plain {
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid var(--ps-line-strong);
+  border-radius: 0;
+  box-shadow: none;
+  caret-color: transparent;
+  color: var(--ps-ink);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  text-align: center;
+  text-transform: uppercase;
+  width: 22px;
+}
+
+input.plain:focus {
+  background: var(--ps-accent-soft);
+  border-bottom-color: var(--ps-accent);
+  box-shadow: none;
+  outline: none;
+}
+
+/* Letters the solver filled in, as opposed to ones you typed. */
+input.plain.solver {
+  color: var(--ps-accent);
+  font-weight: 500;
+}
+
+input.plain.clash,
+input.plain.self {
+  background: var(--ps-danger-soft);
+  border-bottom-color: var(--ps-danger);
+  color: var(--ps-danger);
+}
+
+.cipher {
+  color: var(--ps-muted);
+  font-family: var(--ps-font-mono);
+  font-size: 12px;
+}
+
+/* ---------- status and answers ---------- */
+
+.status {
+  align-items: center;
+  border-radius: var(--ps-radius);
+  color: var(--ps-muted);
+  display: flex;
+  font-size: var(--ps-text-md);
+  gap: var(--ps-space-2);
+  justify-content: center;
+  line-height: 1.4;
+  margin: var(--ps-space-3) 0 0;
+  padding: 0 var(--ps-space-3);
+  text-align: center;
+}
+
+.status:empty {
+  display: none;
+}
+
+.status.warn {
+  background: var(--ps-danger-soft);
+  color: var(--ps-danger);
+  min-height: 38px;
+}
+
+.answers {
+  align-items: center;
+  color: var(--ps-muted);
+  display: flex;
+  font-size: var(--ps-text-sm);
+  font-variant-numeric: tabular-nums;
+  gap: var(--ps-space-3);
+  justify-content: center;
+  margin: var(--ps-space-1) 0 var(--ps-space-3);
+}
+
+/* The rules switch, between the puzzle and the buttons. */
+.option {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--ps-space-3);
+}

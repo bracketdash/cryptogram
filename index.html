@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cryptogram Solver</title>
+    <meta name="description" content="Paste a cryptogram, a saying written in a letter-swap code, to see the likeliest reading, letter by letter." />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/playset@1/playset.css" />
+    <link rel="stylesheet" href="styles.css" />
+    <script>try { document.documentElement.dataset.psTheme = localStorage.getItem("ps-theme") || "auto"; } catch (e) { document.documentElement.dataset.psTheme = "auto"; }</script>
+    <meta name="theme-color" content="#28343f" />
+  </head>
+  <body>
+    <main class="ps-app">
+      <header class="ps-header">
+        <h1>Cryptogram Solver</h1>
+        <div class="ps-header__tools">
+          <ps-help>
+            <h2>How to play Cryptograms</h2>
+            <p>A cryptogram is a short saying or quote written in a simple secret code. Every letter has been swapped for a different letter, and your job is to crack the code and read the message.</p>
+            <h3>The goal</h3>
+            <p>Work out which real letter each code letter stands for, until the whole message reads clearly. Make a guess, write it in everywhere that code letter appears, and see whether the half-filled words still make sense. If they can't be real words, undo the guess and try another.</p>
+            <h3>The rules</h3>
+            <ul>
+              <li>Each letter in the puzzle always stands for the same real letter. If X means E once, it means E everywhere.</li>
+              <li>No two puzzle letters stand for the same real letter.</li>
+              <li>Usually no letter stands for itself, so an A in the puzzle is never really an A. Some puzzles drop this rule.</li>
+              <li>Spaces and punctuation stay as they are, so you can see where words begin and end.</li>
+            </ul>
+            <h3>Tips</h3>
+            <ul>
+              <li>One-letter words are almost always A or I.</li>
+              <li>The most common three-letter word is THE, and E is the most common letter overall.</li>
+              <li>A letter right after an apostrophe is usually S or T, as in IT'S or DON'T.</li>
+            </ul>
+          </ps-help>
+          <ps-theme-toggle></ps-theme-toggle>
+        </div>
+      </header>
+      <div class="ps-container ps-panes">
+        <div class="ps-pane">
+          <label class="label" for="puzzle">Puzzle</label>
+          <textarea id="puzzle" class="ps-input-puzzle" rows="4" spellcheck="false" autocapitalize="characters"
+            placeholder="Type or paste a cryptogram here"></textarea>
+
+          <label class="option ps-switch">
+            <input type="checkbox" id="allow-self" />
+            Letters may stand for themselves
+          </label>
+
+          <div class="row">
+            <button type="button" id="example">Random puzzle</button>
+            <button type="button" id="clear-puzzle" class="ps-btn--quiet">Clear</button>
+            <button type="button" id="solve" class="ps-btn--primary">Solve</button>
+          </div>
+        </div>
+
+        <div class="ps-pane">
+          <div id="results" hidden>
+            <div class="board" id="board" aria-label="Puzzle letters"></div>
+            <p class="status" id="status" aria-live="polite"></p>
+            <div class="answers" id="answers" hidden>
+              <button type="button" id="prev" class="ps-btn--icon ps-btn--sm" aria-label="Previous answer">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </button>
+              <span id="answer-label"></span>
+              <button type="button" id="next" class="ps-btn--icon ps-btn--sm" aria-label="Next answer">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/playset@1/playset.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/playset@1/plugins/utils/playset-utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/playset-words@1/playset-words.js"></script>
+    <script src="all.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/playset-words@1/lists/common.js"></script>
+    <script src="words.js"></script>
+    <script src="cryptogram.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
