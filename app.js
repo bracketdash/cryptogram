@@ -33,7 +33,10 @@ let complete = true;    // whether the last search looked at everything
 let solving = null;     // { stop, started, nodes } while a search runs
 let message = "";       // a one-off note in the status line
 
+/** Stop early and show the best answers so far. */
 const stopSolving = () => { if (solving) solving.stop = true; };
+/** Drop the search and whatever it found: the puzzle or its letters have changed. */
+const cancelSolving = () => { solving = null; };
 
 function load() {
   const saved = Playset.store.read(STORAGE_KEY);
@@ -149,6 +152,7 @@ function dropAnswers() {
 }
 
 function setLetter(c, p) {
+  cancelSolving();
   message = "";
   if (p) {
     state.guesses[c] = p;
@@ -181,7 +185,9 @@ function onLetterInput(e) {
   const input = e.target;
   if (!input.matches("input.plain")) return;
   const typed = input.value.replace(/[^a-z]/gi, "");
-  const p = typed ? typed[typed.length - 1].toLowerCase() : "";
+  // Usually the last letter is the new one, unless it was typed in front of the old one.
+  const old = letterOf(input.dataset.c);
+  const p = (typed.length === 2 && typed[1].toLowerCase() === old ? typed[0] : typed.slice(-1)).toLowerCase();
   setLetter(input.dataset.c, p);
   if (p) focusNext(input);
 }
@@ -223,6 +229,7 @@ function solve() {
   });
   render();
   const slice = () => {
+    if (solving !== run) return; // canceled
     const until = performance.now() + limits.sliceMs;
     let step;
     try {
@@ -271,7 +278,7 @@ function showAnswer(i) {
  * buttons till Solve. Letters typed on the board are kept while editing.
  */
 function setPuzzle(text, keepGuesses = false) {
-  stopSolving();
+  cancelSolving();
   state.text = text;
   if (!keepGuesses) state.guesses = {};
   state.solved = {};
@@ -288,7 +295,6 @@ let lastQuote = null;
 
 /** A saying, scrambled with a random key in which no letter stands for itself. */
 function newExample() {
-  if (solving) return;
   const quote = Playset.random.another(W.QUOTES, lastQuote);
   lastQuote = quote;
   const plain = quote.text + (quote.by ? " — " + quote.by : "");
@@ -312,6 +318,7 @@ $("example").addEventListener("click", newExample);
 $("prev").addEventListener("click", () => showAnswer(answerIndex - 1));
 $("next").addEventListener("click", () => showAnswer(answerIndex + 1));
 allowSelfEl.addEventListener("change", () => {
+  cancelSolving();
   state.allowSelf = allowSelfEl.checked;
   dropAnswers();
   message = "";
