@@ -55,6 +55,9 @@
     // everyday use is in the ranked list.
     const cost = Words.wordCosts({ all, ranked, contractions, rank: COSTS.rank, contraction: COSTS.contraction,
       rare: COSTS.rare, rareMinLength: RARE_MIN_LENGTH, decimals: 2 });
+    // Puzzles are proverbs and quotations, so a rude word is all but surely a wrong turn.
+    // (A browser may hold an AnnaGram from before isRude.)
+    if (Words.isRude) for (const w of [...cost.keys()]) if (Words.isRude(w)) cost.delete(w);
     const byLength = new Map();
     for (const [w, c] of cost) {
       if (!byLength.has(w.length)) byLength.set(w.length, []);

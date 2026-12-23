@@ -2,7 +2,7 @@
 "use strict";
 const C = require("../cryptogram.js");
 const W = require("../words.js");
-const { dictionary } = require("./load.js");
+const { dictionary, Words } = require("./load.js");
 
 const { check, eq, done } = require("./check.js").suite();
 
@@ -219,5 +219,7 @@ if (process.env.ALL) {
   check("most examples come out right first time", first >= Math.floor(W.QUOTES.length * 0.65), { first });
   eq("no example has an answer with gaps", gaps, 0);
 }
+
+check("no rude word in the dictionary", ![...dictionary().cost.keys()].some(Words.isRude));
 
 done();

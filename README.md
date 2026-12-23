@@ -11,7 +11,7 @@ Turn on **Letters may stand for themselves** for puzzles that drop that usual ru
 
 ## Words
 
-Words come from two lists: `all`, every word allowed (about 349,000, packed into `all.js` in this folder), and `common`, the 46,000 most used words, most used first, from AnnaGram, with word frequencies from [hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0), plus contractions such as DON'T and a list of very common word pairs (`words.js`).
+Words come from two lists: `all`, every word allowed (about 349,000, packed into `all.js` in this folder), and `common`, the 46,000 most used words, most used first, from AnnaGram, with word frequencies from [hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0), plus contractions such as DON'T and a list of very common word pairs (`words.js`). Rude words are left out.
 
 ## How it works
 
