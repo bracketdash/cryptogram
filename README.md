@@ -11,7 +11,7 @@ Turn on **Letters may stand for themselves** for puzzles that drop that usual ru
 
 ## Words
 
-Words come from two lists: `all`, every word allowed (about 349,000, packed into `all.js` in this folder), and `common`, the 46,000 most used words, most used first, from Playset's words plugin, with word frequencies from [hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0), plus contractions such as DON'T and a list of very common word pairs (`words.js`).
+Words come from two lists: `all`, every word allowed (about 349,000, packed into `all.js` in this folder), and `common`, the 46,000 most used words, most used first, from AnnaGram, with word frequencies from [hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords) (CC BY-SA 4.0), plus contractions such as DON'T and a list of very common word pairs (`words.js`).
 
 ## How it works
 
@@ -19,6 +19,6 @@ Every word gets a cost from how often it's used: the most common words cost leas
 
 ## Built with
 
-[Playset](https://bracketdash.github.io/playset/) draws the page: its stylesheet, the help window and the light / dark / system switch. Its utils plugin saves the puzzle and shuffles the letters for a random puzzle, and its words plugin brings the `common` list, the contractions and the word costs. All of it loads from jsDelivr, so the folder is just the page, `app.js` (the page's code), `cryptogram.js` (the rules and the solver), `words.js` (the word pairs and the sayings), `all.js` (the `all` list, packed by the words plugin) and `styles.css`. Open `index.html` straight from disk, or see it live.
+[Playset](https://bracketdash.github.io/playset/) draws the page: its stylesheet, the help window and the light / dark / system switch. Its utils plugin saves the puzzle and shuffles the letters for a random puzzle, and [AnnaGram](https://bracketdash.github.io/anna-gram/), a word library that plugs into Playset, brings the `common` list, the contractions and the word costs. All of it loads from jsDelivr, so the folder is just the page, `app.js` (the page's code), `cryptogram.js` (the rules and the solver), `words.js` (the word pairs and the sayings), `all.js` (the `all` list, packed by AnnaGram) and `styles.css`. Open `index.html` straight from disk, or see it live.
 
 Tests: `npm install`, then `npm test`. `tests/cryptogram.test.js` checks the scrambling and the solver on real sayings.

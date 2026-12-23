@@ -1,9 +1,9 @@
-/* The contractions the solver knows (from Playset's words plugin), common word pairs, and the sayings used for example puzzles. */
+/* The contractions the solver knows (from AnnaGram), common word pairs, and the sayings used for example puzzles. */
 (function (root) {
   "use strict";
 
-  // The contractions come from Playset's words plugin (CONTRACTIONS).
-  const CONTRACTIONS = ((root.Playset && root.Playset.words) || require("playset-words")).CONTRACTIONS;
+  // The contractions come from AnnaGram (CONTRACTIONS).
+  const CONTRACTIONS = ((root.Playset && root.Playset.words) || require("anna-gram")).CONTRACTIONS;
 
   // Very common pairs of words, to choose between answers that read equally well word by word.
   const PAIRS = `
