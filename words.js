@@ -3,7 +3,7 @@
   "use strict";
 
   // The contractions come from AnnaGram (CONTRACTIONS).
-  const CONTRACTIONS = ((root.Playset && root.Playset.words) || require("anna-gram")).CONTRACTIONS;
+  const CONTRACTIONS = (root.AnnaGram || require("anna-gram")).CONTRACTIONS;
 
   // Very common pairs of words, to choose between answers that read equally well word by word.
   const PAIRS = `

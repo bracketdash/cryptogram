@@ -330,8 +330,8 @@ allowSelfEl.addEventListener("change", () => {
 setTimeout(() => {
   try {
     dict = C.buildDictionary({
-      all: Playset.words.list("all"),
-      ranked: Playset.words.list("common"),
+      all: AnnaGram.list("all"),
+      ranked: AnnaGram.list("common"),
       contractions: W.CONTRACTIONS,
       pairs: W.PAIRS,
     });

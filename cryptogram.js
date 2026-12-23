@@ -15,7 +15,7 @@
   // Shuffling comes from Playset's utils plugin (random).
   const { shuffle } = (root.Playset && root.Playset.random) || require("playset/utils").random;
   // Word costs and letter frequencies come from AnnaGram.
-  const Words = (root.Playset && root.Playset.words) || require("anna-gram");
+  const Words = root.AnnaGram || require("anna-gram");
 
   const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
   const BLANK_KEY = ".".repeat(26);
