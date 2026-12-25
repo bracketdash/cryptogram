@@ -1,6 +1,6 @@
 const C = window.Cryptogram;
 const W = window.CryptogramWords;
-const STORAGE_KEY = "cryptogramhelper";
+const STORAGE_KEY = "cryptogram";
 const limits = {
   solveMs: 12000, // stop searching after this long and show the best so far
   sliceMs: 30,    // search this long between screen updates
