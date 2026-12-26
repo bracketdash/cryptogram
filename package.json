@@ -1,7 +1,7 @@
 {
   "name": "cryptogram",
   "private": true,
-  "description": "Paste a cryptogram, a saying written in a letter-swap code, to see the likeliest reading, letter by letter.",
+  "description": "Play cryptograms, sayings in a letter-swap code, with or without hints, or paste one in to see the likeliest reading.",
   "scripts": {
     "test": "node --test",
     "stamp": "node tools/stamp.js"

@@ -1,4 +1,4 @@
-/* Cryptogram Solver: only what's particular to this app.
+/* Cryptogram: only what's particular to this app.
    The frame, buttons, fields and status colors come from Playset (playset.css). */
 
 /* ---------- the puzzle as typed ---------- */
@@ -11,22 +11,13 @@
   margin-bottom: 6px;
 }
 
-.row {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--ps-space-2);
-  justify-content: center;
-  margin: var(--ps-space-3) 0;
-}
-
 /* ---------- the board ---------- */
 
 .board {
   display: flex;
   flex-wrap: wrap;
   gap: 14px 16px;
-  margin: var(--ps-space-5) 0 var(--ps-space-2);
+  margin: var(--ps-space-3) 0 var(--ps-space-4);
   min-height: 46px;
 }
 
@@ -109,13 +100,10 @@ input.plain.self {
   gap: var(--ps-space-2);
   justify-content: center;
   line-height: 1.4;
-  margin: var(--ps-space-3) 0 0;
+  margin: var(--ps-space-3) 0 var(--ps-space-4);
+  min-height: 1lh;
   padding: 0 var(--ps-space-3);
   text-align: center;
-}
-
-.status:empty {
-  display: none;
 }
 
 .status.warn {
@@ -135,9 +123,40 @@ input.plain.self {
   margin: var(--ps-space-1) 0 var(--ps-space-3);
 }
 
-/* The rules switch, between the puzzle and the buttons. */
-.option {
-  display: flex;
-  justify-content: center;
-  margin-top: var(--ps-space-3);
+/* The alphabet, with the letters used so far crossed off. */
+.used {
+  color: var(--ps-text);
+  display: grid;
+  font-family: var(--ps-font-mono);
+  font-size: var(--ps-text-md);
+  gap: 4px;
+  grid-template-columns: repeat(13, 1fr);
+  margin: 0 0 var(--ps-space-4);
+  text-align: center;
 }
+
+.used .is-used { color: var(--ps-faint); text-decoration: line-through; }
+input.plain.is-new { background: var(--ps-accent-soft); }
+input.plain:read-only { cursor: default; }
+
+/* ---------- playing ---------- */
+
+.moves { flex-wrap: nowrap; gap: 6px; margin: 0 0 var(--ps-space-3); }
+.moves > button { padding-inline: 12px; white-space: nowrap; }
+
+.go {
+  display: flex;
+  gap: var(--ps-space-2);
+  margin-bottom: var(--ps-space-4);
+}
+
+.go > button {
+  flex: 1 1 auto;
+  padding-inline: 8px;
+  white-space: nowrap;
+}
+
+.ps-pane .ps-options { margin-top: var(--ps-space-3); }
+
+/* These set a display of their own, which would beat the hidden attribute. */
+[data-for][hidden], .go > button[hidden], .answers[hidden], #pager[hidden] { display: none; }

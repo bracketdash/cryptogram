@@ -1,8 +1,9 @@
 const C = window.Cryptogram;
 const W = window.CryptogramWords;
 const STORAGE_KEY = "cryptogram";
+const HISTORY_LIMIT = 200;
 const limits = {
-  solveMs: 12000, // stop searching after this long and show the best so far
+  solveMs: 12000, // stop searching after this long and use the best so far
   sliceMs: 30,    // search this long between screen updates
   maxNodes: 400000,
 };
@@ -11,70 +12,61 @@ const $ = (id) => document.getElementById(id);
 const puzzleEl = $("puzzle");
 const boardEl = $("board");
 const statusEl = $("status");
-const solveEl = $("solve");
-const answersEl = $("answers");
-const answerLabelEl = $("answer-label");
-const resultsEl = $("results");
-const allowSelfEl = $("allow-self");
+const usedEl = $("used");
 
 /* ---------- state ---------- */
 
-let state = {
-  text: "",       // the puzzle as typed
-  guesses: {},    // cipher letter -> plain letter, typed in on the board
-  solved: {},     // cipher letter -> plain letter, filled in by Solve
-  allowSelf: false,
-  shown: false,   // whether Solve has been tapped for this puzzle: the board stays hidden till then
-};
+const saved = Playset.store.read(STORAGE_KEY) || {};
+let state = C.normalize(saved.state); // the puzzle, and the letters found: see C.normalize
+const history = Playset.store.history(HISTORY_LIMIT, saved.history, C.normalize);
+let hints = saved.hints !== false; // Solve, and the next letter with its reason
+let again = saved.again === true;  // Auto goes on to another puzzle
+let setup = saved.setup === true;  // typing in a puzzle, rather than playing it
 let dict = null;
-let answers = [];       // the solver's answers for the current letters: [{ key, cost }]
+let answers = [];       // the solver's readings of a puzzle typed in, for the letters so far: [{ key, cost }]
 let answerIndex = 0;
 let complete = true;    // whether the last search looked at everything
+let paging = false;     // the board shows one of them whole, so the arrows can step through
 let solving = null;     // { stop, started, nodes } while a search runs
 let message = "";       // a one-off note in the status line
+let latest = "";        // the letter the last step showed, to point it out
 
-/** Stop early and show the best answers so far. */
-const stopSolving = () => { if (solving) solving.stop = true; };
 /** Drop the search and whatever it found: the puzzle or its letters have changed. */
-const cancelSolving = () => { solving = null; };
-
-function load() {
-  const saved = Playset.store.read(STORAGE_KEY);
-  if (!saved || typeof saved !== "object") return;
-  try {
-    const letters = (map) => {
-      const out = {};
-      if (map && typeof map === "object") {
-        for (const [c, p] of Object.entries(map)) if (/^[A-Z]$/.test(c) && /^[a-z]$/.test(p)) out[c] = p;
-      }
-      return out;
-    };
-    state = {
-      text: typeof saved.text === "string" ? saved.text.slice(0, 2000) : "",
-      guesses: letters(saved.guesses),
-      solved: letters(saved.solved),
-      allowSelf: saved.allowSelf === true,
-      shown: saved.shown === true,
-    };
-  } catch (e) { /* a broken save: start fresh */ }
+function forget() {
+  solving = null;
+  answers = [];
+  answerIndex = 0;
+  paging = false;
 }
 
-function save() {
-  Playset.store.write(STORAGE_KEY, state); // private mode: carry on
+const save = () => Playset.store.write(STORAGE_KEY, { state, history: history.list, hints, again, setup }, { shrink: () => history.halve() });
+
+/** Make a move, which Undo can take back. */
+function change(next) {
+  history.push(state);
+  state = { ...state, ...next };
+  message = latest = "";
 }
 
 const letterOf = (c) => state.guesses[c] || state.solved[c] || "";
-const lettersIn = () => [...new Set(C.clean(state.text).replace(/[^A-Z]/g, ""))];
-const currentKey = () => {
-  const key = C.BLANK_KEY.split("");
-  for (const c of C.ALPHABET) if (letterOf(c)) key[C.ALPHABET.indexOf(c)] = letterOf(c);
-  return key.join("");
-};
+const known = () => ({ ...state.solved, ...state.guesses });
+const currentKey = () => C.keyFrom(known());
+
+/** Every letter in, with none used twice: and right, when the page made the puzzle. */
+function finished() {
+  const letters = C.lettersOf(state.text), key = currentKey();
+  if (setup || !letters.length || letters.some((c) => !letterOf(c)) || C.clashes(key).size) return false;
+  return !state.key || letters.every((c) => letterOf(c) === at(state.key, c));
+}
+const at = (key, c) => key[C.ALPHABET.indexOf(c)];
 
 /* ---------- the board ---------- */
 
+let builtFor = null;
 /** Lay out the puzzle as tiles: a box for the answer over each cipher letter. */
 function buildBoard() {
+  if (builtFor === state.text) return;
+  builtFor = state.text;
   boardEl.textContent = "";
   const text = C.clean(state.text);
   for (const chunk of text.split(/\s+/)) {
@@ -107,64 +99,81 @@ function buildBoard() {
   }
 }
 
-/** Show the letters, and anything that breaks the rules. */
+
+/** Show the letters, anything that breaks the rules, and the controls. */
 function render() {
-  const key = currentKey();
+  buildBoard();
+  const letters = C.lettersOf(state.text), key = setup ? C.BLANK_KEY : currentKey(), done = finished();
   const clashes = C.clashes(key);
   const selves = state.allowSelf ? [] : C.selfMapped(key);
   for (const input of boxes()) {
     const c = input.dataset.c;
-    const p = letterOf(c);
+    const p = setup ? "" : letterOf(c);
     if (input.value !== p.toUpperCase()) input.value = p.toUpperCase();
+    input.readOnly = setup;
+    input.tabIndex = setup ? -1 : 0;
     input.classList.toggle("solver", !state.guesses[c] && !!state.solved[c]);
     input.classList.toggle("clash", !!p && clashes.has(p));
     input.classList.toggle("self", selves.includes(c));
+    input.classList.toggle("is-new", c === latest);
   }
 
-  const letters = lettersIn();
+  const full = !setup && letters.length > 0 && letters.every(letterOf);
   let text = "";
   if (solving) text = "Thinking… (" + solving.nodes.toLocaleString() + " steps)";
   else if (message) text = message;
   else if (clashes.size) text = "Two letters can't stand for the same letter: " + [...clashes].join(", ").toUpperCase() + ".";
   else if (selves.length) text = "By the usual rules no letter stands for itself: " + selves.join(", ") + ".";
+  else if (setup) text = letters.length ? "Ready. Pick Play to work it out, or tap Solve." : "";
+  else if (done) text = !state.key ? (Object.keys(state.solved).length ? "Here's a reading that fits." : "Every letter is in.") : Object.keys(state.solved).length ? "Solved." : "You solved it!";
+  else if (full) text = "Every letter is in, but something isn't right yet.";
   statusEl.textContent = text;
   statusEl.className = "status" + (clashes.size || selves.length ? " warn" : "");
-  // Nothing below the buttons till Solve is tapped (or the word lists fail to load).
-  resultsEl.hidden = !((state.shown && letters.length) || solving || (!dict && message));
+  statusEl.setAttribute("aria-live", auto.on ? "off" : "polite");
 
-  solveEl.textContent = solving ? "Stop" : "Solve";
-  solveEl.disabled = !dict || (!letters.length && !solving);
-  allowSelfEl.checked = state.allowSelf;
+  const used = new Set(Object.values(known()));
+  usedEl.innerHTML = [...C.ALPHABET].map((c) => `<span${used.has(c.toLowerCase()) ? ' class="is-used"' : ""}>${c}</span>`).join("");
+  usedEl.setAttribute("aria-label", used.size ? "Letters used: " + [...used].sort().join(", ").toUpperCase() : "No letters used yet");
 
-  answersEl.hidden = answers.length < 2 || !!solving;
+  document.querySelectorAll("[data-for]").forEach((el) => { el.hidden = el.dataset.for !== (setup ? "setup" : "play"); });
+  $("modes").querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-checked", String((b.dataset.mode === "setup") === setup)));
+  if (puzzleEl.value !== state.text) puzzleEl.value = state.text;
+  const ready = letters.length > 0 && (dict || state.key);
+  $("solve").hidden = !hints && !setup;
+  $("solve").textContent = solving ? "Stop" : "Solve";
+  $("solve").disabled = !solving && (!ready || done);
+  $("step").hidden = !hints;
+  $("step").disabled = !ready || done || !!solving;
+  $("allow-self").checked = state.allowSelf;
+  $("hints").checked = hints;
+  $("again").checked = again;
+  $("undo").disabled = !history.canUndo();
+  $("clear").textContent = setup ? "Clear" : "Start over";
+  $("clear").disabled = setup ? !state.text : !Object.keys(known()).length;
+
+  $("answers").hidden = !paging || answers.length < 2 || !!solving || setup;
   if (answers.length) {
-    answerLabelEl.textContent = "Answer " + (answerIndex + 1) + " of " + answers.length +
+    $("answer-label").textContent = "Answer " + (answerIndex + 1) + " of " + answers.length +
       (answerIndex === 0 ? " (likeliest)" : "") + (complete ? "" : " · stopped early");
   }
+  if (!auto.on || done) save(); // (it saves when it stops, too)
 }
 
 /* ---------- changing letters ---------- */
 
-/** Forget the solver's answers: the letters they were for have changed. */
-function dropAnswers() {
-  answers = [];
-  answerIndex = 0;
-}
-
 function setLetter(c, p) {
-  cancelSolving();
-  message = "";
+  auto.stop();
+  if (p === (state.guesses[c] || "") && !state.solved[c]) return render();
+  const guesses = { ...state.guesses }, solved = { ...state.solved };
+  delete guesses[c];
+  delete solved[c];
   if (p) {
-    state.guesses[c] = p;
-    delete state.solved[c];
+    guesses[c] = p;
     // A solver letter that now clashes with this one gives way.
-    for (const [sc, sp] of Object.entries(state.solved)) if (sp === p) delete state.solved[sc];
-  } else {
-    delete state.guesses[c];
-    delete state.solved[c];
+    for (const [sc, sp] of Object.entries(solved)) if (sp === p) delete solved[sc];
   }
-  dropAnswers();
-  save();
+  forget();
+  change({ guesses, solved });
   render();
 }
 
@@ -183,7 +192,7 @@ function focusNext(from) {
 
 function onLetterInput(e) {
   const input = e.target;
-  if (!input.matches("input.plain")) return;
+  if (!input.matches("input.plain") || setup) return;
   const typed = input.value.replace(/[^a-z]/gi, "");
   // Usually the last letter is the new one, unless it was typed in front of the old one.
   const old = letterOf(input.dataset.c);
@@ -194,7 +203,7 @@ function onLetterInput(e) {
 
 function onLetterKey(e) {
   const input = e.target;
-  if (!input.matches("input.plain")) return;
+  if (!input.matches("input.plain") || setup) return;
   const inputs = boxes();
   const i = inputs.indexOf(input);
   if (e.key === "ArrowRight" && i < inputs.length - 1) { e.preventDefault(); inputs[i + 1].focus(); }
@@ -202,28 +211,24 @@ function onLetterKey(e) {
   else if (e.key === "Backspace" && !input.value && i > 0) { e.preventDefault(); inputs[i - 1].focus(); }
 }
 
-/* ---------- solving ---------- */
+/* ---------- hints ---------- */
 
-/**
- * Search in short slices so the page keeps responding, then fill the board
- * with the likeliest answer. Tapped again while it runs, it stops.
- */
-function solve() {
-  if (solving) return stopSolving();
-  if (!dict) return;
-  message = "";
-  state.shown = true;
-  save();
+/** Work out the readings of a puzzle typed in, in short slices so the page keeps responding, then go on. */
+function work(then) {
+  setup = false;
+  if (state.key || answers.length) return then();
+  if (!dict) return undefined;
   const fixed = { ...state.guesses };
   const key = C.keyFrom(fixed);
   if (C.clashes(key).size || (!state.allowSelf && C.selfMapped(key).length)) {
     message = "Fix the letters marked in red first.";
+    auto.stop();
     return render();
   }
-  const text = state.text;
   const run = { stop: false, started: performance.now(), nodes: 0 };
   solving = run;
-  const steps = C.solveSteps(text, {
+  message = "";
+  const steps = C.solveSteps(state.text, {
     dict, fixed, allowSelf: state.allowSelf, maxNodes: limits.maxNodes,
     shouldStop: () => run.stop || performance.now() - run.started > limits.solveMs,
   });
@@ -247,49 +252,83 @@ function solve() {
     answers = result.solutions || [];
     complete = !!result.complete;
     answerIndex = 0;
-    if (answers.length) showAnswer(0);
-    else {
-      message = result.error === "failed" ? "Something went wrong while solving." : "No answer found with these letters.";
-      render();
-    }
+    if (answers.length) return void then();
+    message = result.error === "failed" ? "Something went wrong while solving." : "No answer found with these letters.";
+    auto.stop();
+    render();
   };
   setTimeout(slice, 0);
+  return undefined;
 }
 
-/** Fill the board with one of the answers; letters typed in stay as they are. */
+/** The key that reads the puzzle: the real one, or the solver's likeliest. */
+const answer = () => state.key || answers[answerIndex].key;
+const wrongOnes = () => Object.keys(state.guesses).filter((c) => state.guesses[c] !== at(answer(), c));
+
+/** Fill in every letter left, putting right any that were wrong. */
+function fillAll() {
+  const key = answer(), guesses = { ...state.guesses }, solved = {};
+  for (const c of wrongOnes()) delete guesses[c];
+  for (const c of C.lettersOf(state.text)) if (!guesses[c] && at(key, c) !== ".") solved[c] = at(key, c);
+  return { guesses, solved };
+}
+function solve() {
+  if (solving) { solving.stop = true; return; } // stop early, with the best so far
+  work(() => {
+    change(fillAll());
+    paging = !state.key;
+    render();
+  });
+}
+
+/** Another of the readings; letters typed in stay as they are. */
 function showAnswer(i) {
   if (!answers.length) return;
   answerIndex = (i + answers.length) % answers.length;
-  const key = answers[answerIndex].key;
-  state.solved = {};
-  for (const c of lettersIn()) {
-    const p = key[C.ALPHABET.indexOf(c)];
-    if (!state.guesses[c] && p && p !== ".") state.solved[c] = p;
-  }
-  message = "";
-  save();
+  state = { ...state, ...fillAll() };
+  message = latest = "";
   render();
 }
+
+/** One more letter, and why; or first, take off any that aren't right. */
+function step() {
+  work(() => {
+    const wrong = wrongOnes();
+    if (wrong.length) {
+      const guesses = { ...state.guesses }, was = guesses[wrong[0]].toUpperCase();
+      for (const c of wrong) delete guesses[c];
+      change({ guesses });
+      message = (wrong.length === 1 ? `${wrong[0]} isn't ${was}, so it's gone.` : `${wrong.length} of your letters aren't right, so they're gone.`) + ` Undo brings ${wrong.length === 1 ? "it" : "them"} back.`;
+      return render();
+    }
+    const s = C.next(state.text, known(), answer());
+    if (s) {
+      change({ solved: { ...state.solved, [s.c]: s.p } });
+      latest = s.c;
+      message = `${s.c} is ${s.p.toUpperCase()}. ${s.why}`;
+    }
+    return render();
+  });
+}
+
+const auto = Playset.autoplay($("auto"), {
+  rate: () => window.AnimationSpeed?.rate() ?? 1,
+  step() {
+    if (solving) return 60;
+    if (finished()) return undefined;
+    step();
+    return solving ? 60 : finished() ? undefined : 900;
+  },
+  again: () => again && finished(),
+  restart: () => newExample(),
+  pause: 4000, // (time to read it)
+  onChange(on) {
+    if (on && (!C.lettersOf(state.text).length || finished())) newExample();
+    else { if (on) setup = false; render(); }
+  },
+});
 
 /* ---------- puzzles ---------- */
-
-/**
- * A new or changed puzzle: its old answers go, and nothing shows below the
- * buttons till Solve. Letters typed on the board are kept while editing.
- */
-function setPuzzle(text, keepGuesses = false) {
-  cancelSolving();
-  state.text = text;
-  if (!keepGuesses) state.guesses = {};
-  state.solved = {};
-  state.shown = false;
-  if (puzzleEl.value !== text) puzzleEl.value = text;
-  message = "";
-  dropAnswers();
-  save();
-  buildBoard();
-  render();
-}
 
 let lastQuote = null;
 
@@ -297,34 +336,69 @@ let lastQuote = null;
 function newExample() {
   const quote = Playset.random.another(W.QUOTES, lastQuote);
   lastQuote = quote;
-  const plain = quote.text + (quote.by ? " — " + quote.by : "");
-  setPuzzle(C.encrypt(plain, C.randomKey()).toUpperCase());
+  const plain = quote.text + (quote.by ? " — " + quote.by : ""), key = C.randomKey();
+  forget();
+  change({ text: C.encrypt(plain, key).toUpperCase(), key, guesses: {}, solved: {}, allowSelf: false });
+  setup = false;
+  render();
 }
 
 /* ---------- start ---------- */
 
-load();
-puzzleEl.value = state.text;
-buildBoard();
-render();
-
-puzzleEl.addEventListener("input", () => setPuzzle(puzzleEl.value, true));
+puzzleEl.addEventListener("input", () => {
+  auto.stop();
+  forget();
+  change({ text: puzzleEl.value.slice(0, 2000), key: "", guesses: {}, solved: {} });
+  render();
+});
 boardEl.addEventListener("input", onLetterInput);
 boardEl.addEventListener("keydown", onLetterKey);
 boardEl.addEventListener("focusin", (e) => { if (e.target.matches("input.plain")) e.target.select(); });
-solveEl.addEventListener("click", () => solve());
-$("clear-puzzle").addEventListener("click", () => setPuzzle(""));
-$("example").addEventListener("click", newExample);
-$("prev").addEventListener("click", () => showAnswer(answerIndex - 1));
-$("next").addEventListener("click", () => showAnswer(answerIndex + 1));
-allowSelfEl.addEventListener("change", () => {
-  cancelSolving();
-  state.allowSelf = allowSelfEl.checked;
-  dropAnswers();
-  message = "";
-  save();
+$("solve").addEventListener("click", () => { auto.stop(); solve(); });
+$("step").addEventListener("click", () => { auto.stop(); step(); });
+$("random").addEventListener("click", () => {
+  const on = auto.on;
+  auto.stop();
+  newExample();
+  if (on) auto.start();
+});
+$("undo").addEventListener("click", () => {
+  if (!history.canUndo()) return;
+  auto.stop();
+  forget();
+  state = history.undo();
+  message = latest = "";
   render();
 });
+$("clear").addEventListener("click", () => {
+  auto.stop();
+  forget();
+  change(setup ? { text: "", key: "", guesses: {}, solved: {} } : { guesses: {}, solved: {} });
+  render();
+  if (setup) puzzleEl.focus();
+});
+$("modes").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-mode]");
+  if (!b || (b.dataset.mode === "setup") === setup) return;
+  auto.stop();
+  forget();
+  setup = !setup;
+  message = latest = "";
+  render();
+});
+$("prev").addEventListener("click", () => showAnswer(answerIndex - 1));
+$("next").addEventListener("click", () => showAnswer(answerIndex + 1));
+$("hints").addEventListener("change", (e) => { hints = e.target.checked; latest = message = ""; render(); });
+$("again").addEventListener("change", (e) => { again = e.target.checked; save(); });
+$("allow-self").addEventListener("change", (e) => {
+  forget();
+  change({ allowSelf: e.target.checked });
+  render();
+});
+addEventListener("pagehide", save);
+
+if (!setup && !C.lettersOf(state.text).length) { newExample(); history.undo(); } // there's always one to play
+else render();
 
 // Unpacking the word lists takes a moment: let the page show first.
 setTimeout(() => {
@@ -336,18 +410,18 @@ setTimeout(() => {
       pairs: W.PAIRS,
     });
   } catch (e) {
-    message = "The word lists didn't load, so Solve can't work.";
+    if (!state.key) message = "The word lists didn't load, so Solve can't work.";
   }
   render();
 }, 30);
 
 window.CryptogramApp = {
-  limits, solve, showAnswer, newExample, setPuzzle,
+  limits, solve, step, showAnswer, newExample, auto,
   get state() { return state; },
   get dict() { return dict; },
   get answers() { return answers; },
   get answerIndex() { return answerIndex; },
   get solving() { return !!solving; },
-  get complete() { return complete; },
+  get finished() { return finished(); },
   get message() { return message; },
 };

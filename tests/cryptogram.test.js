@@ -222,4 +222,25 @@ if (process.env.ALL) {
 
 check("no rude word in the dictionary", ![...dictionary().cost.keys()].some(Words.isRude));
 
+// Saved games, and showing a puzzle a letter at a time.
+eq("nothing saved", C.normalize(null), { text: "", key: "", guesses: {}, solved: {}, allowSelf: false });
+eq("bad letters are dropped, and a guess beats a solver letter", C.normalize({ text: "ABC", key: "abc", guesses: { A: "x", b: "y", C: "!" }, solved: { A: "z", B: "q" } }),
+  { text: "ABC", key: "", guesses: { A: "x" }, solved: { B: "q" }, allowSelf: false });
+eq("letters, most used first", C.lettersOf("HELLO, hall"), ["L", "H", "A", "E", "O"]);
+{
+  let right = true, finishes = 0, longest = 0;
+  W.QUOTES.forEach((q, n) => {
+    const key = C.randomKey(seeded(n + 1)), text = C.encrypt(q.text, key).toUpperCase(), known = {};
+    let steps = 0;
+    for (let s; (s = C.next(text, known, key)); known[s.c] = s.p, steps++) {
+      right = right && s.p === key[C.ALPHABET.indexOf(s.c)] && !known[s.c] && !!s.why;
+      if (s.why.startsWith("It finishes")) { finishes++; right = right && q.text.toUpperCase().includes(s.why.slice(21, -1)); }
+    }
+    right = right && C.decode(text, C.keyFrom(known)).toLowerCase() === q.text.toLowerCase();
+    longest = Math.max(longest, steps);
+  });
+  check("every saying, a letter at a time: right to the end, with a reason", right && longest <= 26, longest);
+  check("many letters finish a word", finishes > W.QUOTES.length, finishes);
+}
+
 done();

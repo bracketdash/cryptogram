@@ -422,7 +422,57 @@
     }
   }
 
+  const KEY = /^[a-z.]{26}$/;
+
+  /**
+   * A saved game, whatever was stored: { text, key, guesses, solved, allowSelf }. `key` is the answer
+   * when the page made the puzzle ("" for one typed in); `guesses` are the player's letters and
+   * `solved` the solver's, each { code letter: plain letter }.
+   */
+  function normalize(saved) {
+    const s = saved && typeof saved === "object" ? saved : {};
+    const letters = (map) => Object.fromEntries(Object.entries(map && typeof map === "object" ? map : {}).filter(([c, p]) => /^[A-Z]$/.test(c) && /^[a-z]$/.test(p)));
+    const guesses = letters(s.guesses);
+    return {
+      text: typeof s.text === "string" ? s.text.slice(0, 2000) : "",
+      key: typeof s.key === "string" && KEY.test(s.key) ? s.key : "",
+      guesses,
+      solved: Object.fromEntries(Object.entries(letters(s.solved)).filter(([c]) => !guesses[c])),
+      allowSelf: !!s.allowSelf,
+    };
+  }
+
+  /** The code letters in a puzzle, most used first. */
+  function lettersOf(text) {
+    const counts = new Map();
+    for (const ch of clean(text)) if (ch >= "A" && ch <= "Z") counts.set(ch, (counts.get(ch) || 0) + 1);
+    return [...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([ch]) => ch);
+  }
+
+  /**
+   * The next letter to show, with why: { c, p, why }, or null when there's none. The most telling
+   * come first: a one-letter word, then the letter that's left in a word nearly read, then the most used.
+   */
+  function next(text, known, key) {
+    const open = lettersOf(text).filter((c) => !known[c]);
+    if (!open.length) return null;
+    const plain = (c) => key[code(c)];
+    const list = clean(text).split(/[^A-Z']+/).map((w) => w.replace(/^'+|'+$/g, "")).filter(Boolean);
+    const say = (c, why) => ({ c, p: plain(c), why });
+    const alone = list.find((w) => w.length === 1 && open.includes(w));
+    if (alone && /[ai]/.test(plain(alone))) return say(alone, "It's a word by itself, so it has to be A or I.");
+    let best = null;
+    for (const w of list) {
+      const gaps = new Set([...w].filter((ch) => open.includes(ch)));
+      const letters = w.replace(/'/g, "").length;
+      if (gaps.size === 1 && letters > 2 && (!best || letters > best.letters)) best = { c: [...gaps][0], w, letters };
+    }
+    if (best) return say(best.c, `It finishes the word ${[...best.w].map((ch) => (ch === "'" ? "'" : ch === best.c ? plain(ch) : known[ch])).join("").toUpperCase()}.`);
+    return say(open[0], Object.keys(known).some((c) => known[c]) ? "It's the letter used most of those left." : "It's the most used letter.");
+  }
+
   const api = {
+    normalize, lettersOf, next,
     ALPHABET, BLANK_KEY, COSTS, LETTER_COST,
     buildDictionary, clean, words, patternOf, candidatesFor, candidatesForWord,
     letterCounts, keyFrom, clashes, selfMapped, decode, randomKey, encrypt, solveSteps, solve,

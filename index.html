@@ -3,12 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Cryptogram Solver</title>
-    <meta name="description" content="Paste a cryptogram, a saying written in a letter-swap code, to see the likeliest reading, letter by letter." />
+    <title>Cryptogram</title>
+    <meta name="description" content="Play cryptograms, sayings in a letter-swap code, with or without hints, or paste one in to see the likeliest reading." />
     <link rel="icon" href="https://bracketdash.github.io/hatchlings/images/egg.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/playset@1/playset.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/playset@^1.4/playset.css" />
     <link rel="stylesheet" href="https://bracketdash.github.io/hatchlings/plugs.css" />
-    <link rel="stylesheet" href="styles.css?v=6ef46de0" />
+    <link rel="stylesheet" href="styles.css?v=c8f5bf78" />
     <script>try { document.documentElement.dataset.psTheme = localStorage.getItem("ps-theme") || "auto"; } catch (e) { document.documentElement.dataset.psTheme = "auto"; }</script>
     <meta name="theme-color" content="#28343f" />
   </head>
@@ -18,7 +18,7 @@
         <a class="ps-home egg" href="https://bracketdash.github.io/hatchlings/" aria-label="All Hatchlings" title="All Hatchlings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1.8c4.4 0 7.8 6.3 7.8 11.6a7.8 7.8 0 0 1-15.6 0C4.2 8.1 7.6 1.8 12 1.8z" /><path d="M4.4 11.8l3.4 2.7 2.7-3.3 3 3.3 2.7-3.3 3.4 2.6" /></svg>
         </a>
-        <h1>Cryptogram Solver</h1>
+        <h1>Cryptogram</h1>
         <div class="ps-header__tools">
           <ps-help>
             <h2>How to play Cryptograms</h2>
@@ -32,6 +32,12 @@
               <li>Usually no letter stands for itself, so an A in the puzzle is never really an A. Some puzzles drop this rule.</li>
               <li>Spaces and punctuation stay as they are, so you can see where words begin and end.</li>
             </ul>
+            <h3>Using this page</h3>
+            <ul>
+              <li>Tap a line and type the letter you think it is. It fills in everywhere that code letter shows. The alphabet beside the puzzle crosses off the ones you've used.</li>
+              <li><b>Show one letter</b> gives one more, with the reason, and takes off any that aren't right. <b>Auto</b> keeps going by itself. Turn off <b>Show hints</b> to play without them.</li>
+              <li>To crack one from somewhere else, pick <b>Set up</b> and type or paste it in. Then play it, or tap <b>Solve</b>. If there's more than one good reading, the arrows step through them.</li>
+            </ul>
             <h3>Tips</h3>
             <ul>
               <li>One-letter words are almost always A or I.</li>
@@ -44,35 +50,45 @@
       </header>
       <div class="ps-container ps-panes">
         <div class="ps-pane">
-          <label class="label" for="puzzle">Puzzle</label>
-          <textarea id="puzzle" class="ps-input-puzzle" rows="4" spellcheck="false" autocapitalize="characters"
-            placeholder="Type or paste a cryptogram here"></textarea>
-
-          <label class="option ps-switch">
-            <input type="checkbox" id="allow-self" />
-            Letters may stand for themselves
-          </label>
-
-          <div class="row">
-            <button type="button" id="example">Random puzzle</button>
-            <button type="button" id="clear-puzzle" class="ps-btn--quiet">Clear</button>
-            <button type="button" id="solve" class="ps-btn--primary">Solve</button>
+          <p class="ps-lead">Every letter stands for another. Crack the code to read the saying.</p>
+          <div data-for="setup">
+            <label class="label" for="puzzle">Your puzzle</label>
+            <textarea id="puzzle" class="ps-input-puzzle" rows="4" spellcheck="false" autocapitalize="characters"
+              placeholder="Type or paste a cryptogram here"></textarea>
           </div>
+          <div class="board" id="board" role="group" aria-label="Puzzle letters"></div>
         </div>
 
-        <div class="ps-pane">
-          <div id="results" hidden>
-            <div class="board" id="board" role="group" aria-label="Puzzle letters"></div>
-            <p class="status" id="status" aria-live="polite"></p>
-            <div class="answers" id="answers" hidden>
-              <button type="button" id="prev" class="ps-btn--icon ps-btn--sm" aria-label="Previous answer">
-                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              </button>
-              <span id="answer-label"></span>
-              <button type="button" id="next" class="ps-btn--icon ps-btn--sm" aria-label="Next answer">
-                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              </button>
-            </div>
+        <div class="ps-pane ps-pane--sticky">
+          <p class="status" id="status" aria-live="polite"></p>
+          <div class="answers" id="answers" hidden>
+            <button type="button" id="prev" class="ps-btn--icon ps-btn--sm" aria-label="Previous answer">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
+            <span id="answer-label"></span>
+            <button type="button" id="next" class="ps-btn--icon ps-btn--sm" aria-label="Next answer">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
+          </div>
+          <div class="used" id="used" data-for="play" role="img"></div>
+          <div class="ps-row moves">
+            <button type="button" id="undo">Undo</button>
+            <button type="button" id="clear">Start over</button>
+            <button type="button" id="random">New puzzle</button>
+          </div>
+          <div class="go">
+            <button type="button" class="ps-btn--primary" id="solve">Solve</button>
+            <button type="button" id="step">Show one letter</button>
+            <button type="button" id="auto" title="Keep going by itself until it's solved"></button>
+          </div>
+          <div class="ps-segmented ps-segmented--block modes" id="modes" role="radiogroup" aria-label="Play, or set up a puzzle">
+            <button type="button" role="radio" data-mode="play">Play</button>
+            <button type="button" role="radio" data-mode="setup">Set up</button>
+          </div>
+          <div class="ps-options">
+            <label data-for="setup">Letters may stand for themselves <span class="ps-switch"><input type="checkbox" id="allow-self" /></span></label>
+            <label>Show hints <span class="ps-switch"><input type="checkbox" id="hints" /></span></label>
+            <label>Auto goes on to another puzzle <span class="ps-switch"><input type="checkbox" id="again" /></span></label>
           </div>
         </div>
       </div>
@@ -82,11 +98,11 @@
           <div class="plugs">
             <a class="plug" href="https://bracketdash.github.io/playset/">
               <img src="https://bracketdash.github.io/hatchlings/images/playset.svg" alt="" width="56" height="56" loading="lazy" />
-              <span><b>Playset</b> The UI kit this solver wears: phone-first controls, light and dark, and a help window, from one stylesheet.</span>
+              <span><b>Playset</b> The UI kit this game wears: phone-first controls, light and dark, and a help window, from one stylesheet.</span>
             </a>
             <a class="plug" href="https://bracketdash.github.io/anna-gram/">
               <img src="https://bracketdash.github.io/hatchlings/images/anna-gram.svg" alt="" width="56" height="56" loading="lazy" />
-              <span><b>AnnaGram</b> The word library behind this solver: word lists packed small, and fast ways to search them.</span>
+              <span><b>AnnaGram</b> The word library behind this game: word lists packed small, and fast ways to search them.</span>
             </a>
           </div>
         </section>
@@ -95,13 +111,14 @@
         </footer>
       </div>
     </main>
-    <script src="https://cdn.jsdelivr.net/npm/playset@1/playset.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/playset@1/plugins/utils/playset-utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/playset@^1.4/playset.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/playset@^1.4/plugins/utils/playset-utils.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/anna-gram@1/anna-gram.js"></script>
     <script src="all.js?v=01016f48"></script>
     <script src="https://cdn.jsdelivr.net/npm/anna-gram@1/lists/common.js"></script>
+    <script src="https://bracketdash.github.io/hatchlings/speed.js"></script>
     <script src="words.js?v=5e2e120b"></script>
-    <script src="cryptogram.js?v=97bc00b3"></script>
-    <script src="app.js?v=715d554d"></script>
+    <script src="cryptogram.js?v=33524100"></script>
+    <script src="app.js?v=159c6695"></script>
   </body>
 </html>
