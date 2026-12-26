@@ -160,3 +160,11 @@ input.plain:read-only { cursor: default; }
 
 /* These set a display of their own, which would beat the hidden attribute. */
 [data-for][hidden], .go > button[hidden], .answers[hidden], #pager[hidden] { display: none; }
+
+/* ---------- staying put ---------- */
+
+/* Side by side, Play / Set up comes first in its pane, so it stays under the mouse whatever the choice shows. */
+@media (min-width: 960px) {
+  .ps-panes > .ps-pane:last-child { display: flex; flex-direction: column; }
+  .ps-pane > .modes { margin-bottom: var(--ps-space-3); margin-top: 0; order: -1; }
+}
