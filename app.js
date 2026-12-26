@@ -312,7 +312,6 @@ function step() {
 }
 
 const auto = Playset.autoplay($("auto"), {
-  rate: () => window.AnimationSpeed?.rate() ?? 1,
   step() {
     if (solving) return 60;
     if (finished()) return undefined;
@@ -357,10 +356,7 @@ boardEl.addEventListener("focusin", (e) => { if (e.target.matches("input.plain")
 $("solve").addEventListener("click", () => { auto.stop(); solve(); });
 $("step").addEventListener("click", () => { auto.stop(); step(); });
 $("random").addEventListener("click", () => {
-  const on = auto.on;
-  auto.stop();
-  newExample();
-  if (on) auto.start();
+  auto.renew(newExample);
 });
 $("undo").addEventListener("click", () => {
   if (!history.canUndo()) return;
